@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CRIMENET - PAYDAY TV OS</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Share Tech Mono', monospace;
+}
+
+body {
+    display: flex;
+    background-color: #000000; /* Fondo negro puro global */
+    height: 100vh;
+    overflow: hidden;
+    color: #33ff66;
+    position: relative;
+}
+
+/* --- EFECTO PANTALLA DE TELEVISIÓN VIEJA (CRT) --- */
+body::after {
+    content: " ";
+    display: block;
+    position: absolute;
+    top: 0; left: 0; bottom: 0; right: 0;
+    background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.4) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+    z-index: 999;
+    background-size: 100% 5px, 6px 100%;
+    pointer-events: none;
+    animation: flicker 0.15s infinite;
+}
+
+@keyframes flicker {
+    0% { opacity: 0.98; }
+    50% { opacity: 1; }
+    100% { opacity: 0.99; }
+}
+
+/* --- BARRA LATERAL VERDE TÁCTICA --- */
+.sidebar {
+    width: 280px; 
+    background: #042404; /* Verde oscuro militar puro */
+    border-right: 3px solid #33ff66;
+    padding: 30px 15px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    z-index: 10;
+    box-shadow: 5px 0 20px rgba(51, 255, 102, 0.2);
+}
+
+.sidebar h2 {
+    font-size: 24px;
+    margin-bottom: 30px;
+    border-bottom: 2px dashed #33ff66;
+    padding-bottom: 10px;
+}
+
+.sidebar ul { list-style: none; }
+
+.sidebar ul li.menu-item {
+    padding: 10px;
+    margin-bottom: 5px;
+    font-size: 17px;
+    text-transform: uppercase;
+    color: rgba(51, 255, 102, 0.7);
+    cursor: pointer;
+    transition: all 0.1s ease;
+}
+
+.sidebar ul li.menu-item:hover, .sidebar ul li.menu-item.active {
+    background: #33ff66;
+    color: #000000;
+    font-weight: bold;
+    box-shadow: 0 0 10px rgba(51, 255, 102, 0.5);
+}
+
+/* Forzar que el texto del botón activo sea negro e ignore los colores de PAYDAY */
+.sidebar ul li.menu-item:hover span, .sidebar ul li.menu-item.active span {
+    color: #000000 !important;
+}
+
+.sidebar ul li.section-title {
+    padding: 10px;
+    font-size: 17px;
+    text-transform: uppercase;
+    color: #33ff66;
+    font-weight: bold;
+    text-shadow: 0 0 3px rgba(51, 255, 102, 0.5);
+}
+
+.sidebar ul li.sub-item { padding-left: 25px; font-size: 15px; }
+
+/* --- CONTENEDOR TELEVISIÓN CENTRAL --- */
+.main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background: #000000; /* Fondo negro puro */
+    padding: 30px;
+    position: relative;
+    overflow-y: auto;
+}
+
+.view {
+    display: none;
+    width: 100%;
+    height: 100%;
+    flex-direction: column;
+    animation: fadeIn 0.2s ease-in-out;
+}
+
+.view.active-view { display: flex; }
+
+/* --- ESTILOS DE INTERFAZ DE TV (DIVISIONES) --- */
+.tv-layout {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    gap: 20px;
+}
+
+.tv-menu-list {
+    width: 250px;
+    border: 1px solid rgba(51, 255, 102, 0.4);
+    background: rgba(0, 0, 0, 0.9);
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.tv-list-item {
+    padding: 8px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    text-transform: uppercase;
+    font-size: 15px;
+}
+.tv-list-item:hover, .tv-list-item.selected {
+    border-color: #33ff66;
+    background: rgba(51, 255, 102, 0.15);
+}
+
+.tv-screen-display {
+    flex: 1;
+    border: 2px solid #33ff66;
+    background: rgba(0, 0, 0, 1);
+    padding: 20px;
+    box-shadow: inset 0 0 20px rgba(51, 255, 102, 0.2);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+}
+
+/* --- CONTENEDOR DE MINIJUEGOS --- */
+.minigame-container {
+    margin-top: auto;
+    border: 1px dashed #33ff66;
+    padding: 15px;
+    background: rgba(5, 5, 5, 1);
+}
+.minigame-title {
+    font-size: 14px;
+    color: #ffcc00;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+}
+
+/* --- INTERFAZ JUEGO MÁSCARAS --- */
+.pattern-box { display: flex; gap: 10px; margin-bottom: 10px; font-size: 20px; font-weight: bold; }
+.pattern-indicator { padding: 5px 15px; border: 1px solid rgba(51,255,102,0.4); background: black; }
+.pattern-indicator.active-light { background: #33ff66; color: black; }
+
+/* --- INTERFAZ JUEGO GANZÚA --- */
+.lock-interface { display: flex; align-items: center; gap: 15px; margin-top: 5px; }
+.lock-bar-bg { width: 200px; height: 15px; background: #222; border: 1px solid #33ff66; position: relative; }
+.lock-pick { width: 6px; height: 100%; background: #ffcc00; position: absolute; left: 0%; transition: left 0.1s ease; }
+.lock-target-zone { width: 20px; height: 100%; background: rgba(51, 255, 102, 0.4); position: absolute; left: 65%; }
+
+/* --- COMPONENTES DE ENTRENAMIENTO --- */
+.radar-container {
+    position: relative;
+    width: 280px;
+    height: 280px;
+    margin: auto;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    perspective: 1000px;
+}
+.radar-container::before {
+    content: ""; position: absolute; width: 100%; height: 100%;
+    border: 2px dashed rgba(51, 255, 102, 0.2); border-radius: 50%;
+    animation: rotate 20s linear infinite;
+}
+.mask-aligner { transform: rotate(90deg); transform-style: preserve-3d; display: flex; width: 200px; height: 200px;}
+.mask-img { max-width: 100%; max-height: 100%; object-fit: contain; animation: spin 6s linear infinite; }
+
+@keyframes spin { 0% { transform: rotateX(0deg); } 100% { transform: rotateX(360deg); } }
+@keyframes rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+.game-btn { background: transparent; border: 1px solid #33ff66; color: #33ff66; padding: 5px 12px; cursor: pointer; text-transform: uppercase; font-size: 13px;}
+.game-btn:hover { background: #33ff66; color: black; }
+.shooting-gallery { width: 100%; height: 100px; border: 1px dashed #33ff66; position: relative; cursor: crosshair; overflow: hidden; margin-top: 5px;}
+.target { position: absolute; color: #ff3333; font-weight: bold; font-size: 20px; cursor: pointer; text-shadow: 0 0 8px #ff3333; }
+
+/* --- INTERFAZ JUEGO HACKEO (RECIENTE) --- */
+.hack-bar { width: 100%; height: 20px; background: #222; border: 1px solid #33ff66; margin-bottom: 10px; position: relative; overflow: hidden; }
+.hack-slider { width: 15px; height: 100%; background: #00aaff; position: absolute; left: 0; }
+.hack-zone { width: 40px; height: 100%; background: rgba(255, 204, 0, 0.4); position: absolute; left: 50%; }
+</style>
+</head>
+<body>
+
+<!-- BARRA LATERAL PRINCIPAL VERDE -->
+<div class="sidebar">
+    <div>
+        <h2>[ <span style="color:#00aaff;">PAY</span><span style="color:#ffcc00;">DAY</span> ]</h2>
+        <ul>
+            <li class="menu-item active" onclick="switchView('training', this)">Centro de entrenamiento</li>
+            <li class="section-title">Base de Datos:</li>
+            <li class="menu-item sub-item" onclick="switchView('about', this)">└─ ¿De qué trata?</li>
+            <li class="menu-item sub-item" onclick="switchView('history', this)">└─ Historia</li>
+            <li class="section-title">Armamento:</li>
+            <li class="menu-item sub-item" onclick="switchView('masks', this)">└─ Máscaras</li>
+            <li class="menu-item sub-item" onclick="switchView('weapons', this)">└─ Armas</li>
+            <li class="menu-item sub-item" onclick="switchView('locations', this)">└─ Ubicaciones</li>
+        </ul>
+    </div>
+    <div style="font-size: 13px; opacity: 0.6; color: #33ff66;">CRIMENET TERMINAL v4.25</div>
+</div>
+
+<!-- TELEVISIÓN / MONITOR CENTRAL -->
+<div class="main">
+
+    <!-- PANTALLA: CENTRO DE ENTRENAMIENTO -->
+    <div id="view-training" class="view active-view">
+        <h1 style="font-size: 55px; text-align: center; margin-bottom: 20px; letter-spacing: 5px; font-weight: bold;">
+            <span style="color:#00aaff; text-shadow: 0 0 10px rgba(0,170,255,0.5);">PAY</span><span style="color:#ffcc00; text-shadow: 0 0 10px rgba(255,204,0,0.5);">DAY</span>
+        </h1>
+        <div class="radar-container">
+            <div class="mask-aligner"><img class="mask-img" src="OIP-removebg-preview.png" alt="Mask"></div>
+        </div>
+    </div>
+
+    <!-- PANTALLA: ¿DE QUÉ TRATA EL JUEGO? -->
+    <div id="view-about" class="view">
+        <h2 style="border-bottom: 2px solid #33ff66; padding-bottom: 5px; margin-bottom: 15px;">CRIMENET PROTOCOL // ARCHIVO INFORMATIVO</h2>
+        <div class="tv-screen-display">
+            <h3 style="font-size: 24px; margin-bottom: 10px; color: #00aaff;">MANUAL DE OPERACIONES</h3>
+            <p style="line-height: 1.5; color: rgba(51,255,102,0.9); margin-bottom: 15px;">
+                PAYDAY es un shooter cooperativo de acción en el que los jugadores se meten en la piel de una banda de criminales profesionales altamente cualificados. El objetivo fundamental consiste en planificar y ejecutar atracos a bancos, joyerías, laboratorios y convoyes blindados a través de la red de contratos ilegales conocida como <strong>CRIMENET</strong>.
+            </p>
+            <p style="line-height: 1.5; color: rgba(51,255,102,0.9); margin-bottom: 20px;">
+                Las misiones pueden abordarse mediante el <strong>Sigilo (Furtivo)</strong>, evitando ser detectados por las cámaras o guardias, o en <strong>Asalto (Fuerte)</strong>, enfrentando implacables oleadas de fuerzas especiales del SWAT, escudos tácticos y unidades pesadas tipo Bulldozer. El trabajo en equipo y la correcta distribución del botín son claves para sobrevivir.
+            </p>
+
+            <!-- MINIJUEGO: BYPASS DE SEGURIDAD (HACKEO) -->
+            <div class="minigame-container">
+                <div class="minigame-title">👾 MINIJUEGO: INTRUSIÓN EN RED POLICIAL (CERRAR IP)</div>
+                <p style="font-size:13px; margin-bottom:8px;">Detén el bloque azul dentro de la zona amarilla de frecuencia:</p>
+                <div class="hack-bar">
+                    <div id="hack-zone-elem" class="hack-zone"></div>
+                    <div id="hack-slider-elem" class="hack-slider"></div>
+                </div>
+                <button class="game-btn" onclick="toggleHackGame()">SINCRONIZAR SEÑAL</button>
+                <span id="hack-status" style="margin-left:10px; font-weight:bold;"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANTALLA: HISTORIA -->
+    <div id="view-history" class="view">
+        <h2 style="border-bottom: 2px solid #33ff66; padding-bottom: 5px; margin-bottom: 15px;">CRIMENET PROTOCOL // REGISTROS DE LA BANDA</h2>
+        <div class="tv-screen-display">
+            <h3 style="font-size: 24px; margin-bottom: 10px; color: #ffcc00;">EL ORIGEN DE LA LEYENDA</h3>
+            <p style="line-height: 1.5; color: rgba(51,255,102,0.9); margin-bottom: 15px;">
+                Todo comenzó en Washington D.C., cuando un grupo selecto de delincuentes compuesto por <strong>Dallas, Hoxton, Wolf y Chains</strong> desafió a las agencias gubernamentales más poderosas del país. Coordinados bajo las órdenes de un misterioso contratista conocido únicamente como <strong>Bain</strong>, la banda de PAYDAY convirtió el crimen organizado en una ciencia exacta.
+            </p>
+            <p style="line-height: 1.5; color: rgba(51,255,102,0.9); margin-bottom: 20px;">
+                A través de los años, el sindicato criminal se expandió a nivel internacional, reclutando nuevos aliados y cruzando caminos con corporaciones oscuras, políticos corruptos y traficantes mundiales. Lo que empezó como simples golpes monetarios evolucionó en conspiraciones masivas y el rescate de sus propios miembros de prisiones de máxima seguridad.
+            </p>
+
+            <!-- MINIJUEGO: CARGA DE BOTÍN -->
+            <div class="minigame-container">
+                <div class="minigame-title">👾 MINIJUEGO: MAXIMIZAR BOTÍN EN LA FURGONETA</div>
+                <p style="font-size:13px; margin-bottom:8px;">Presiona el botón para lanzar bolsas al escape. No dejes que la furgoneta se sature (Límite: 100kg).</p>
+                <p style="font-size:15px; margin-bottom:10px;"><strong>Peso cargado:</strong> <span id="loot-weight">0</span> kg / 100 kg</p>
+                <button class="game-btn" onclick="secureLootBag()">ARRROJAR BOLSA (+15kg)</button>
+                <button class="game-btn" style="border-color:#ff3333; color:#ff3333;" onclick="resetLootGame()">INICIAR ESCAPE</button>
+                <span id="loot-status" style="margin-left:10px; font-weight:bold;"></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANTALLA: MÁSCARAS -->
+    <div id="view-masks" class="view">
+        <h2 style="border-bottom: 2px solid #33ff66; padding-bottom: 5px; margin-bottom: 15px;">TV RECON // ARCHIVO DE MÁSCARAS</h2>
+        <div class="tv-layout">
+            <div class="tv-menu-list">
+                <div class="tv-list-item selected" onclick="changeMask('Local', 'MÁXIMA', 'OPERARIO', 'Esta es tu máscara local cargada directamente desde los archivos del sistema. Lista para operaciones encubiertas.')">Máscara Local</div>
+                <div class="tv-list-item" onclick="changeMask('Dallas', 'NIVEL I', 'HOUSTON', 'Líder del equipo de asalto. Su icónico diseño de la bandera estadounidense infunde miedo en las instituciones financieras.')">Dallas</div>
+                <div class="tv-list-item" onclick="changeMask('Wolf', 'NIVEL III', 'SUECO', 'Técnico psicótico especialista en demoliciones y perforación de cajas fuertes de titanio.')">Wolf</div>
+                <div class="tv-list-item" onclick="changeMask('Chains', 'NIVEL II', 'MILITAR', 'Ex-militar de fuerzas especiales. Soporte pesado de fuego táctico y control de perímetros.')">Chains</div>
+            </div>
+            <div class="tv-screen-display">
+                <h3 id="mask-title" style="font-size: 24px; margin-bottom: 10px; color: #ffcc00;">MÁSCARA LOCAL</h3>
+                <p style="margin-bottom: 5px;"><strong>INFAMIA:</strong> <span id="mask-inf">MÁXIMA</span></p>
+                <p style="margin-bottom: 15px;"><strong>USUARIO:</strong> <span id="mask-user">OPERARIO</span></p>
+                <p id="mask-desc" style="line-height: 1.4; color: rgba(51,255,102,0.8); margin-bottom: 15px;">Esta es tu máscara local cargada directamente desde los archivos del sistema. Lista para operaciones encubiertas.</p>
+                
+                <!-- MINIJUEGO MÁSCARAS -->
+                <div class="minigame-container">
+                    <div class="minigame-title">👾 MINIJUEGO: VERIFICACIÓN DE PATRÓN LOGICIAL</div>
+                    <p style="font-size:13px; margin-bottom:8px;">Observa la secuencia y repítela usando los botones:</p>
+                    <div class="pattern-box">
+                        <div id="p-ind-0" class="pattern-indicator">1</div>
+                        <div id="p-ind-1" class="pattern-indicator">2</div>
+                        <div id="p-ind-2" class="pattern-indicator">3</div>
+                    </div>
+                    <button class="game-btn" onclick="startPatternTest()">VER SECUENCIA</button>
+                    <button class="game-btn" onclick="pressPatternButton(0)">[1]</button>
+                    <button class="game-btn" onclick="pressPatternButton(1)">[2]</button>
+                    <button class="game-btn" onclick="pressPatternButton(2)">[3]</button>
+                    <span id="pattern-status" style="margin-left:10px; font-weight:bold;"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANTALLA: ARMAS -->
+    <div id="view-weapons" class="view">
+        <h2 style="border-bottom: 2px solid #33ff66; padding-bottom: 5px; margin-bottom: 15px;">TV RECON // SISTEMAS DE BALÍSTICA</h2>
+        <div class="tv-layout">
+            <div class="tv-menu-list">
+                <div class="tv-list-item selected" onclick="changeWeapon('AMCAR', '30 Balas', 'Media', 'Fusil automático estándar balanceado. Fiable para combates a media distancia.')">Fusil AMCAR</div>
+                <div class="tv-list-item" onclick="changeWeapon('Locomotora 12G', '6 Cartuchos', 'Alta', 'Escopeta de mano compacta. Daño letal masivo en encuentros de rango cerrado.')">Escopeta 12G</div>
+                <div class="tv-list-item" onclick="changeWeapon('Thanatos .50', '5 Balas', 'Extrema', 'Rifle de precisión antiblindaje. Capaz de neutralizar unidades Bulldozer de un tiro.')">Rifle Thanatos</div>
+            </div>
+            <div class="tv-screen-display">
+                <h3 id="weapon-title" style="font-size: 24px; margin-bottom: 10px; color: #ffcc00;">FUSIL AMCAR</h3>
+                <p style="margin-bottom: 5px;"><strong>CARGADOR:</strong> <span id="weapon-mag">30 Balas</span></p>
+                <p style="margin-bottom: 15px;"><strong>POTENCIA:</strong> <span id="weapon-pow">Media</span></p>
+                <p id="weapon-desc" style="line-height: 1.4; color: rgba(51,255,102,0.8);">Fusil automático estándar balanceado. Fiable para combates a media distancia.</p>
+                
+                <!-- MINIJUEGO ARMAS -->
+                <div class="minigame-container">
+                    <div class="minigame-title">👾 MINIJUEGO: GALERÍA DE TIRO (PUNTOS: <span id="score">0</span>/5)</div>
+                    <button class="game-btn" onclick="startShooting()">INICIAR RECALIBRACIÓN</button>
+                    <div class="shooting-gallery" id="gallery"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANTALLA: UBICACIONES -->
+    <div id="view-locations" class="view">
+        <h2 style="border-bottom: 2px solid #33ff66; padding-bottom: 5px; margin-bottom: 15px;">TV RECON // PLANOS DE INCURSIONES</h2>
+        <div class="tv-layout">
+            <div class="tv-menu-list">
+                <div class="tv-list-item selected" onclick="changeLocation('Banco Principal', 'Alta', 'Bóveda Clásica', 'Asalto diurno estándar. Requiere taladro térmico y control estricto de rehenes en el lobby principal.')">Harvest & Trustee</div>
+                <div class="tv-list-item" onclick="changeLocation('Almacén Nocturno', 'Extrema', 'Infiltración', 'Operación táctica silenciosa en muelles militares. Si se activa una alarma, el botín será destruido.')">Shadow Raid</div>
+                <div class="tv-list-item" onclick="changeLocation('Plaza de Diamantes', 'Media', 'Escape Rápido', 'Golpe veloz a joyería de alta gama. Romper vitrinas rápido antes de la llegada de las patrullas.')">Joyería Central</div>
+            </div>
+            <div class="tv-screen-display">
+                <h3 id="loc-title" style="font-size: 24px; margin-bottom: 10px; color: #ffcc00;">HARVEST & TRUSTEE</h3>
+                <p style="margin-bottom: 5px;"><strong>SEGURIDAD:</strong> <span id="loc-sec">Alta</span></p>
+                <p style="margin-bottom: 15px;"><strong>MÉTODO OPTIMO:</strong> <span id="loc-meth">Bóveda Clásica</span></p>
+                <p id="loc-desc" style="line-height: 1.4; color: rgba(51,255,102,0.8); margin-bottom: 15px;">Asalto diurno estándar. Requiere taladro térmico y control estricto de rehenes en el lobby principal.</p>
+                
+                <!-- MINIJUEGO UBICACIONES -->
+                <div class="minigame-container">
+                    <div class="minigame-title">👾 MINIJUEGO: GANZÚA ELECTRÓNICA (LOCKPICKING)</div>
+                    <p style="font-size:13px; margin-bottom:8px;">Mueve la antes descrita ganzúa al área verde y presiona forzar cerradura:</p>
+                    <div class="lock-interface">
+                        <button class="game-btn" onclick="movePick(-10)">&lt;-</button>
+                        <div class="lock-bar-bg">
+                            <div class="lock-target-zone"></div>
+                            <div id="lock-pick-element" class="lock-pick"></div>
+                        </div>
+                        <button class="game-btn" onclick="movePick(10)">-&gt;</button>
+                        <button class="game-btn" style="border-color:#ffcc00; color:#ffcc00;" onclick="checkLock()">FORZAR</button>
+                    </div>
+                    <p id="lock-status" style="margin-top:8px; font-weight:bold;"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- INTERACCIONES Y LÓGICA DE JUEGOS -->
+<script>
+    function switchView(viewId, element) {
+        document.querySelectorAll('.menu-item').forEach(item => item.classList.remove('active'));
+        element.classList.add('active');
+        document.querySelectorAll('.view').forEach(view => view.classList.remove('active-view'));
+        document.getElementById('view-' + viewId).classList.add('active-view');
+    }
+
+    function changeMask(name, inf, user, desc) {
+        document.getElementById('mask-title').innerText = name.toUpperCase();
+        document.getElementById('mask-inf').innerText = inf;
+        document.getElementById('mask-user').innerText = user;
+        document.getElementById('mask-desc').innerText = desc;
+        highlightItem(event);
+    }
+
+    function changeWeapon(name, mag, pow, desc) {
+        document.getElementById('weapon-title').innerText = name.toUpperCase();
+        document.getElementById('weapon-mag').innerText = mag;
+        document.getElementById('weapon-pow').innerText = pow;
+        document.getElementById('weapon-desc').innerText = desc;
+        highlightItem(event);
+    }
+
+    function changeLocation(name, sec, meth, desc) {
+        document.getElementById('loc-title').innerText = name.toUpperCase();
+        document.getElementById('loc-sec').innerText = sec;
+        document.getElementById('loc-meth').innerText = meth;
+        document.getElementById('loc-desc').innerText = desc;
+        highlightItem(event);
+    }
+
+    function highlightItem(e) {
+        let siblings = e.target.parentElement.children;
+        for (let s of siblings) s.classList.remove('selected');
+        e.target.classList.add('selected');
+    }
+
+    // --- MINIJUEGO MÁSCARAS (MEMORIA DE PATRÓN) ---
+    let targetPattern = [];
+    let userPattern = [];
+    function startPatternTest() {
+        targetPattern = [Math.floor(Math.random()*3), Math.floor(Math.random()*3), Math.floor(Math.random()*3)];
+        userPattern = [];
+        document.getElementById('pattern-status').innerText = "TRANSMITIENDO...";
+        document.getElementById('pattern-status').style.color = "#ffcc00";
+        
+        let step = 0;
+        let interval = setInterval(() => {
+            if (step > 0) document.getElementById(`p-ind-${targetPattern[step-1]}`).classList.remove('active-light');
+            if (step < targetPattern.length) {
+                document.getElementById(`p-ind-${targetPattern[step]}`).classList.add('active-light');
+                step++;
+            } else {
+                clearInterval(interval);
+                document.getElementById('pattern-status').innerText = "TU TURNO.";
+            }
+        }, 600);
+    }
+
+    function pressPatternButton(id) {
+        if(targetPattern.length === 0) return;
+        userPattern.push(id);
+        if(userPattern[userPattern.length-1] !== targetPattern[userPattern.length-1]) {
+            document.getElementById('pattern-status').innerText = "PATRÓN ERRONEO. REINICIA.";
+            document.getElementById('pattern-status').style.color = "#ff3333";
+            targetPattern = [];
+            return;
+        }
+        if(userPattern.length === targetPattern.length) {
+            document.getElementById('pattern-status').innerText = "CONEXIÓN AUTORIZADA // PLANO OK";
+            document.getElementById('pattern-status').style.color = "#33ff66";
+        }
+    }
+
+    // --- MINIJUEGO ARMAS (GALERÍA) ---
+    let score = 0;
+    function startShooting() {
+        score = 0;
+        document.getElementById('score').innerText = score;
+        let gallery = document.getElementById('gallery');
+        gallery.innerHTML = '';
+        spawnTarget();
+    }
+
+    function spawnTarget() {
+        let gallery = document.getElementById('gallery');
+        if(gallery.children.length > 0 || score >= 5) return;
+        let target = document.createElement('div');
+        target.classList.add('target');
+        target.innerText = 'X';
+        target.style.top = Math.random() * 60 + 'px';
+        target.style.left = Math.random() * 85 + '%';
+        target.onclick = function() {
+            score++;
+            document.getElementById('score').innerText = score;
+            gallery.innerHTML = '';
+            if(score < 5) { setTimeout(spawnTarget, 300); } 
+            else { gallery.innerText = "¡SISTEMA RETICULAR AJUSTADO AL 100%!"; }
+        };
+        gallery.appendChild(target);
+    }
+
+    // --- MINIJUEGO UBICACIONES (GANZÚA) ---
+    let pickPosition = 0;
+    function movePick(amount) {
+        pickPosition += amount;
+        if(pickPosition < 0) pickPosition = 0;
+        if(pickPosition > 95) pickPosition = 95;
+        document.getElementById('lock-pick-element').style.left = pickPosition + '%';
+    }
+
+    function checkLock() {
+        let status = document.getElementById('lock-status');
+        if(pickPosition >= 60 && pickPosition <= 75) {
+            status.innerText = "¡CLIC! CERROJO DE LA BÓVEDA ABIERTO.";
+            status.style.color = "#33ff66";
+        } else {
+            status.innerText = "PRESIÓN INCORRECTA. LA CERRADURA RESISTE.";
+            status.style.color = "#ff3333";
+        }
+    }
+
+    // --- MINIJUEGO NUEVO: HACKEO (¿DE QUÉ TRATA?) ---
+    let hackInterval;
+    let hackPos = 0;
+    let hackDirection = 1;
+    let isHackRunning = false;
+
+    function toggleHackGame() {
+        let status = document.getElementById('hack-status');
+        if (!isHackRunning) {
+            isHackRunning = true;
+            status.innerText = "HACKEANDO RELEVADOR...";
+            status.style.color = "#ffcc00";
+            hackInterval = setInterval(() => {
+                hackPos += 4 * hackDirection;
+                if (hackPos >= 95 || hackPos <= 0) hackDirection *= -1;
+                document.getElementById('hack-slider-elem').style.left = hackPos + '%';
+            }, 30);
+        } else {
+            clearInterval(hackInterval);
+            isHackRunning = false;
+            // La zona amarilla está entre el 45% y el 65% aproximadamente
+            if (hackPos >= 45 && hackPos <= 65) {
+                status.innerText = "¡ACCESO CONCEDIDO! RED DERIVADA.";
+                status.style.color = "#33ff66";
+            } else {
+                status.innerText = "ALARMA ACTIVADA. INTÉNTALO DE NUEVO.";
+                status.style.color = "#ff3333";
+            }
+        }
+    }
+
+    // --- MINIJUEGO NUEVO: CARGA DE BOTÍN (HISTORIA) ---
+    let currentLootWeight = 0;
+    function secureLootBag() {
+        let status = document.getElementById('loot-status');
+        if(currentLootWeight >= 100) return;
+        
+        currentLootWeight += 15;
+        document.getElementById('loot-weight').innerText = currentLootWeight;
+        
+        if(currentLootWeight === 90) {
+            status.innerText = "¡CARGA IDEAL! ASEGURA EL VEHÍCULO YA.";
+            status.style.color = "#33ff66";
+        } else if(currentLootWeight > 100 || currentLootWeight == 105) {
+            status.innerText = "¡PESO EXCEDIDO! LA FURGONETA NO PUEDE AVANZAR.";
+            status.style.color = "#ff3333";
+        } else {
+            status.innerText = "Bolsa subida...";
+            status.style.color = "#00aaff";
+        }
+    }
+    function resetLootGame() {
+        currentLootWeight = 0;
+        document.getElementById('loot-weight').innerText = currentLootWeight;
+        document.getElementById('loot-status').innerText = "Furgoneta vacía. Comienza la carga.";
+        document.getElementById('loot-status').style.color = "#33ff66";
+    }
+</script>
+
+</body>
+</html>
